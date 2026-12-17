@@ -25,6 +25,7 @@ LINES = [
 DATE = (0.0, 2.2, "17-Dec-2026")
 HAHA = (8.8, 10.8)
 HEARTS = (11.0, 13.0)
+SHOW_TAMIL = False  # big Tamil words at the top; English subtitle stays
 
 ftam = ImageFont.truetype(TAMIL, 92)
 feng = ImageFont.truetype(LATIN, 46)
@@ -110,7 +111,8 @@ for i in range(int(DUR * FPS)):
     for s, e, tam, eng in LINES:
         if s <= t < e:
             a = fade(t, s, e, 0.1)
-            paste_center(f, cache_tam[tam], W / 2, 260, ease_pop((t - s) / 0.3), a)
+            if SHOW_TAMIL:
+                paste_center(f, cache_tam[tam], W / 2, 260, ease_pop((t - s) / 0.3), a)
             paste_center(f, cache_eng[eng], W / 2, H - 330, 1.0, a)
 
     # "Naanu!" punchline: HA HA stack + laughing emoji bouncing in
