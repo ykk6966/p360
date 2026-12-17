@@ -1,0 +1,5 @@
+*.mp4
+*.mov
+*.m4a
+*.wav
+!reference/*.mp4
