@@ -30,6 +30,7 @@ CAM = [
 ]
 SHOTS = [4.10, 9.50]
 FALLS = [(4.70, 0.55, 0.70), (9.90, 0.45, 0.72)]   # time, landing x, landing y (source fractions)
+BOOM_POS = {4.10: (230, 330), 9.50: (190, 1010)}   # 💥 centre per shot; BANG! sits above it
 SHAKE = [(4.70, 5.0), (9.90, 10.2)]
 HOOK = "My mini me nailed the SHOOT trend \U0001F929"
 
@@ -114,6 +115,13 @@ for _ in range(10):
 
 CARD = hook_card()
 LAUGH = emoji("\U0001F923", 150)
+BOOM = emoji("\U0001F4A5", 260)
+_bf = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 150)
+_l, _t, _r, _b = _bf.getbbox("BANG!", stroke_width=10)
+BANG = Image.new("RGBA", (_r - _l + 4, _b - _t + 4), (0, 0, 0, 0))
+ImageDraw.Draw(BANG).text((-_l + 2, -_t + 2), "BANG!", font=_bf, fill=(255, 214, 0, 255),
+                          stroke_width=10, stroke_fill=(200, 0, 40, 255))
+BANG = BANG.rotate(-8, expand=True, resample=Image.BICUBIC)
 
 
 def light_leak(t, s):
@@ -170,6 +178,16 @@ while True:
         leak = light_leak(t, s)
         if leak:
             frame = Image.alpha_composite(frame, leak)
+        # 💥 + BANG! on each shot, top-left beside the raised hand, clear of faces
+        if s <= t < s + 0.6:
+            k = t - s
+            a = min(1.0, k / 0.12, (s + 0.6 - t) / 0.12)
+            bx, by = BOOM_POS[s]
+            sc = 1 + 0.3 * math.sin(math.pi * min(1, k / 0.25)) * (1 - min(1, k / 0.25))
+            boom = BOOM.resize((int(BOOM.width * sc * (1 + 0.15 * k)),) * 2, Image.LANCZOS)
+            frame.alpha_composite(with_alpha(boom, a), (bx - boom.width // 2, by - boom.height // 2))
+            bang = BANG.resize((int(BANG.width * sc), int(BANG.height * sc)), Image.LANCZOS)
+            frame.alpha_composite(with_alpha(bang, a), (bx + 130 - bang.width // 2, by - 180 - bang.height // 2))
     for s, px, py in FALLS:
         if s <= t < s + 0.55:
             ring(frame, *to_screen(px, py, box), (t - s) / 0.55)
