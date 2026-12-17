@@ -2,4 +2,3 @@
 *.mov
 *.m4a
 *.wav
-!reference/*.mp4
