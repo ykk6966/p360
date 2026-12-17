@@ -26,6 +26,7 @@ DATE = (0.0, 2.2, "17-Dec-2026")
 HAHA = (8.8, 10.8)
 HEARTS = (11.0, 13.0)
 SHOW_TAMIL = False  # big Tamil words at the top; English subtitle stays
+SHOW_DATE = False   # date stamp at the start
 
 ftam = ImageFont.truetype(TAMIL, 92)
 feng = ImageFont.truetype(LATIN, 46)
@@ -104,7 +105,7 @@ for i in range(int(DUR * FPS)):
             paste_center(f, SPARK, x, y + 6 * math.sin(t + ph), sc * (0.7 + 0.3 * a), a * 0.85)
 
     # date stamp at the start, like the reference
-    if DATE[0] <= t < DATE[1]:
+    if SHOW_DATE and DATE[0] <= t < DATE[1]:
         paste_center(f, date_im, W / 2, H - 430, 1.0, fade(t, *DATE[:2], d=0.25))
 
     # Tamil word caption at the top + small English subtitle at the bottom
