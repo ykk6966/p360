@@ -25,13 +25,18 @@ CAM = [
     (8.4, 1.05, 0.55, 0.45),   # she jumps back up, go wide
     (9.4, 1.18, 0.62, 0.45),   # SHOOT 2
     (9.9, 1.12, 0.50, 0.66),   # second fall
-    (10.6, 1.18, 0.48, 0.42),  # mom laughing to the end
-    (DUR, 1.25, 0.48, 0.40),
+    (10.3, 1.12, 0.55, 0.66),
+    (10.7, 1.45, 0.80, 0.66),  # move onto her lying on the bed
+    (11.05, 1.75, 0.86, 0.64), # freeze on her smile
+    (DUR, 1.9, 0.87, 0.64),    # slow push-in to the end
 ]
 SHOTS = [4.10, 9.50]
 FALLS = [(4.70, 0.55, 0.70), (9.90, 0.45, 0.72)]   # time, landing x, landing y (source fractions)
 BOOM_POS = {4.10: (230, 330), 9.50: (190, 1010)}   # 💥 centre per shot; BANG! sits above it
 SHAKE = [(4.70, 5.0), (9.90, 10.2)]
+FREEZE_T = 11.05   # hold this frame (her laughing face) until the end
+BABY_FACE = (0.897, 0.66)   # her face in the frozen frame (source fractions)
+HOOK_END = 10.8   # hook text fades out before the freeze so it never covers her
 HOOK = "My mini me nailed the SHOOT trend \U0001F929"
 
 FONT = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
@@ -151,15 +156,22 @@ frame_bytes = SW * SH * 3
 vign = Image.radial_gradient("L").resize((W, H)).point(lambda v: int(min(255, max(0, (v - 120) * 0.55))))
 vign_layer = Image.new("RGBA", (W, H), (0, 0, 0, 255))
 vign_layer.putalpha(vign)
+# radial mask: clear in the middle, up to ~45% dark at the edges (scaled to 3x frame when used)
+SPOT = Image.radial_gradient("L").resize((W, H)).point(lambda v: int(min(150, max(0, (v - 45) * 1.3))))
 
 out = sys.stdout.buffer
 i = 0
+frozen = None
 while True:
     raw = sys.stdin.buffer.read(frame_bytes)
     if len(raw) < frame_bytes:
         break
     t = i / FPS
     src = Image.frombytes("RGB", (SW, SH), raw)
+    if t >= FREEZE_T:
+        if frozen is None:
+            frozen = src
+        src = frozen
     box = crop_box(*cam(t), t)
     x0, y0, cw, ch = box
     frame = src.resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + cw, y0 + ch))
@@ -200,7 +212,16 @@ while True:
             em = LAUGH.resize((int(150 * sc), int(150 * sc)), Image.LANCZOS)
             em = with_alpha(em.rotate(8 * math.sin(k * 5), resample=Image.BICUBIC), a)
             frame.alpha_composite(em, (W - 60 - em.width, 300 - em.height // 2))
-    a = min(1.0, t / 0.3, (DUR - t) / 0.3)
+    # soft spotlight on her for the freeze-frame ending
+    if t >= FREEZE_T - 0.3:
+        k = min(1.0, (t - FREEZE_T + 0.3) / 0.5)
+        bx, by = to_screen(*BABY_FACE, box)
+        g = SPOT.resize((W * 3, H * 3))
+        spot = g.crop((int(W * 1.5 - bx), int(H * 1.5 - by), int(W * 1.5 - bx) + W, int(H * 1.5 - by) + H))
+        layer = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+        layer.putalpha(spot.point(lambda v: int(v * k)))
+        frame.alpha_composite(layer)
+    a = min(1.0, t / 0.3, (HOOK_END - t) / 0.3)
     frame.alpha_composite(with_alpha(CARD, max(0.0, a)), ((W - CARD.width) // 2, int(H * 0.60)))
     out.write(frame.convert("RGB").tobytes())
     i += 1
